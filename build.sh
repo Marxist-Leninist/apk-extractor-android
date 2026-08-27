@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}"
+PLATFORM="${ANDROID_PLATFORM:-36}"
+BUILD_TOOLS_VERSION="${ANDROID_BUILD_TOOLS:-36.0.0}"
+BUILD_TOOLS="$SDK/build-tools/$BUILD_TOOLS_VERSION"
+ANDROID_JAR="$SDK/platforms/android-$PLATFORM/android.jar"
+AAPT2="$BUILD_TOOLS/aapt2"
+D8="$BUILD_TOOLS/d8"
+ZIPALIGN="$BUILD_TOOLS/zipalign"
+APKSIGNER="$BUILD_TOOLS/apksigner"
+BUILD="$PROJECT_DIR/build"
+HOME_DIR="${HOME:-/root}"
+KEYSTORE="${APK_EXTRACTOR_KEYSTORE:-$HOME_DIR/.android/debug.keystore}"
+KEY_ALIAS="${APK_EXTRACTOR_KEY_ALIAS:-androiddebugkey}"
+KEYSTORE_PASSWORD="${APK_EXTRACTOR_KEYSTORE_PASSWORD:-android}"
+KEY_PASSWORD="${APK_EXTRACTOR_KEY_PASSWORD:-android}"
+
+for required in "$ANDROID_JAR" "$AAPT2" "$D8" "$ZIPALIGN" "$APKSIGNER"; do
+  if [[ ! -e "$required" ]]; then
+    echo "Missing Android build component: $required" >&2
+    exit 1
+  fi
+done
+
+if [[ ! -f "$KEYSTORE" ]]; then
+  mkdir -p "$(dirname "$KEYSTORE")"
+  keytool -genkeypair -v \
+    -keystore "$KEYSTORE" \
+    -storepass "$KEYSTORE_PASSWORD" \
+    -alias "$KEY_ALIAS" \
+    -keypass "$KEY_PASSWORD" \
+    -keyalg RSA \
+    -keysize 2048 \
+    -validity 10000 \
+    -dname "CN=APK Extractor, OU=Android, O=OpenTransformers, L=Tamworth, C=GB"
+fi
+
+rm -rf "$BUILD"
+mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/dex"
+
+"$AAPT2" compile --dir "$PROJECT_DIR/res" -o "$BUILD/resources.zip"
+"$AAPT2" link \
+  -o "$BUILD/unsigned.apk" \
+  -I "$ANDROID_JAR" \
+  --manifest "$PROJECT_DIR/AndroidManifest.xml" \
+  --java "$BUILD/generated" \
+  --min-sdk-version 23 \
+  --target-sdk-version 36 \
+  --version-code 1 \
+  --version-name 1.0.0 \
+  "$BUILD/resources.zip"
+
+find "$PROJECT_DIR/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.list"
+javac \
+  -source 8 \
+  -target 8 \
+  -encoding UTF-8 \
+  -bootclasspath "$ANDROID_JAR" \
+  -d "$BUILD/classes" \
+  @"$BUILD/sources.list"
+
+jar cf "$BUILD/classes.jar" -C "$BUILD/classes" .
+"$D8" --min-api 23 --lib "$ANDROID_JAR" --output "$BUILD/dex" "$BUILD/classes.jar"
+cp "$BUILD/unsigned.apk" "$BUILD/unaligned.apk"
+(
+  cd "$BUILD/dex"
+  zip -q "$BUILD/unaligned.apk" classes*.dex
+)
+"$ZIPALIGN" -f -p 4 "$BUILD/unaligned.apk" "$BUILD/aligned.apk"
+"$APKSIGNER" sign \
+  --ks "$KEYSTORE" \
+  --ks-key-alias "$KEY_ALIAS" \
+  --ks-pass "pass:$KEYSTORE_PASSWORD" \
+  --key-pass "pass:$KEY_PASSWORD" \
+  --out "$BUILD/APK-Extractor-v1.0.0.apk" \
+  "$BUILD/aligned.apk"
+"$APKSIGNER" verify --verbose --print-certs "$BUILD/APK-Extractor-v1.0.0.apk"
+
+echo
+ls -lh "$BUILD/APK-Extractor-v1.0.0.apk"
+sha256sum "$BUILD/APK-Extractor-v1.0.0.apk"
