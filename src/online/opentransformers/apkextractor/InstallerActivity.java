@@ -440,11 +440,8 @@ public final class InstallerActivity extends Activity {
 
     private boolean isBundle(Uri uri, String name) {
         String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".apks") || lower.endsWith(".apkm") || lower.endsWith(".xapk") || lower.endsWith(".zip")) {
-            return true;
-        }
-        String type = getContentResolver().getType(uri);
-        return "application/zip".equals(type);
+        return lower.endsWith(".apks") || lower.endsWith(".apkm")
+                || lower.endsWith(".xapk") || lower.endsWith(".zip");
     }
 
     private void handleInstallStatus(Intent intent) {
