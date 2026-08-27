@@ -4,6 +4,7 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}"
 PLATFORM="${ANDROID_PLATFORM:-36}"
+TARGET_SDK="${ANDROID_TARGET_SDK:-36}"
 BUILD_TOOLS_VERSION="${ANDROID_BUILD_TOOLS:-36.0.0}"
 BUILD_TOOLS="$SDK/build-tools/$BUILD_TOOLS_VERSION"
 ANDROID_JAR="$SDK/platforms/android-$PLATFORM/android.jar"
@@ -12,14 +13,14 @@ D8="$BUILD_TOOLS/d8"
 ZIPALIGN="$BUILD_TOOLS/zipalign"
 APKSIGNER="$BUILD_TOOLS/apksigner"
 BUILD="$PROJECT_DIR/build"
-VERSION_CODE="${APK_EXTRACTOR_VERSION_CODE:-2}"
-VERSION_NAME="${APK_EXTRACTOR_VERSION_NAME:-1.0.1}"
-OUTPUT_APK="$BUILD/APK-Extractor-v${VERSION_NAME}.apk"
+VERSION_CODE="${APK_INSTALLER_VERSION_CODE:-${APK_EXTRACTOR_VERSION_CODE:-3}}"
+VERSION_NAME="${APK_INSTALLER_VERSION_NAME:-${APK_EXTRACTOR_VERSION_NAME:-2.0.0}}"
+OUTPUT_APK="$BUILD/APK-Installer-v${VERSION_NAME}.apk"
 HOME_DIR="${HOME:-/root}"
-KEYSTORE="${APK_EXTRACTOR_KEYSTORE:-$HOME_DIR/.android/debug.keystore}"
-KEY_ALIAS="${APK_EXTRACTOR_KEY_ALIAS:-androiddebugkey}"
-KEYSTORE_PASSWORD="${APK_EXTRACTOR_KEYSTORE_PASSWORD:-android}"
-KEY_PASSWORD="${APK_EXTRACTOR_KEY_PASSWORD:-android}"
+KEYSTORE="${APK_INSTALLER_KEYSTORE:-${APK_EXTRACTOR_KEYSTORE:-$HOME_DIR/.android/debug.keystore}}"
+KEY_ALIAS="${APK_INSTALLER_KEY_ALIAS:-${APK_EXTRACTOR_KEY_ALIAS:-androiddebugkey}}"
+KEYSTORE_PASSWORD="${APK_INSTALLER_KEYSTORE_PASSWORD:-${APK_EXTRACTOR_KEYSTORE_PASSWORD:-android}}"
+KEY_PASSWORD="${APK_INSTALLER_KEY_PASSWORD:-${APK_EXTRACTOR_KEY_PASSWORD:-android}}"
 
 for required in "$ANDROID_JAR" "$AAPT2" "$D8" "$ZIPALIGN" "$APKSIGNER"; do
   if [[ ! -e "$required" ]]; then
@@ -38,7 +39,7 @@ if [[ ! -f "$KEYSTORE" ]]; then
     -keyalg RSA \
     -keysize 2048 \
     -validity 10000 \
-    -dname "CN=APK Extractor, OU=Android, O=OpenTransformers, L=Tamworth, C=GB"
+    -dname "CN=APK Installer, OU=Android, O=OpenTransformers, L=Tamworth, C=GB"
 fi
 
 rm -rf "$BUILD"
@@ -51,7 +52,7 @@ mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/dex"
   --manifest "$PROJECT_DIR/AndroidManifest.xml" \
   --java "$BUILD/generated" \
   --min-sdk-version 23 \
-  --target-sdk-version 36 \
+  --target-sdk-version "$TARGET_SDK" \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME" \
   "$BUILD/resources.zip"
