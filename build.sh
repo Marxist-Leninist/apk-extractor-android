@@ -12,6 +12,9 @@ D8="$BUILD_TOOLS/d8"
 ZIPALIGN="$BUILD_TOOLS/zipalign"
 APKSIGNER="$BUILD_TOOLS/apksigner"
 BUILD="$PROJECT_DIR/build"
+VERSION_CODE="${APK_EXTRACTOR_VERSION_CODE:-2}"
+VERSION_NAME="${APK_EXTRACTOR_VERSION_NAME:-1.0.1}"
+OUTPUT_APK="$BUILD/APK-Extractor-v${VERSION_NAME}.apk"
 HOME_DIR="${HOME:-/root}"
 KEYSTORE="${APK_EXTRACTOR_KEYSTORE:-$HOME_DIR/.android/debug.keystore}"
 KEY_ALIAS="${APK_EXTRACTOR_KEY_ALIAS:-androiddebugkey}"
@@ -49,8 +52,8 @@ mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/dex"
   --java "$BUILD/generated" \
   --min-sdk-version 23 \
   --target-sdk-version 36 \
-  --version-code 1 \
-  --version-name 1.0.0 \
+  --version-code "$VERSION_CODE" \
+  --version-name "$VERSION_NAME" \
   "$BUILD/resources.zip"
 
 find "$PROJECT_DIR/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.list"
@@ -75,10 +78,10 @@ cp "$BUILD/unsigned.apk" "$BUILD/unaligned.apk"
   --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "pass:$KEYSTORE_PASSWORD" \
   --key-pass "pass:$KEY_PASSWORD" \
-  --out "$BUILD/APK-Extractor-v1.0.0.apk" \
+  --out "$OUTPUT_APK" \
   "$BUILD/aligned.apk"
-"$APKSIGNER" verify --verbose --print-certs "$BUILD/APK-Extractor-v1.0.0.apk"
+"$APKSIGNER" verify --verbose --print-certs "$OUTPUT_APK"
 
 echo
-ls -lh "$BUILD/APK-Extractor-v1.0.0.apk"
-sha256sum "$BUILD/APK-Extractor-v1.0.0.apk"
+ls -lh "$OUTPUT_APK"
+sha256sum "$OUTPUT_APK"

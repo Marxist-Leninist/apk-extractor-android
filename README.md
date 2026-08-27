@@ -13,8 +13,8 @@ A small Android app that lists installed applications and exports their APK file
 
 ## Downloads
 
-- [APK Extractor 1.0.0](https://zqx.lat/apk/APK-Extractor-v1.0.0.apk)
-- SHA-256: `80740373ee106c86c1c7efbbf15bd2db3b0499f3bec8f22ddb4cd39b8accae73`
+- [APK Extractor 1.0.1](https://zqx.lat/apk/APK-Extractor-v1.0.1.apk)
+- SHA-256: `5ae3f5a2c63677904d61c1741a7300ba7b101d006ca98df13a132779a0ab614d`
 
 
 ## Build
@@ -25,4 +25,4 @@ The included `build.sh` uses only the Android SDK command-line tools. It require
 ANDROID_SDK_ROOT=/path/to/android-sdk ./build.sh
 ```
 
-The output is `build/APK-Extractor-v1.0.0.apk`.
+The output is `build/APK-Extractor-v1.0.1.apk`.
