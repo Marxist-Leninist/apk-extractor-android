@@ -35,4 +35,10 @@ The included `build.sh` uses Android SDK command-line tools rather than Gradle. 
 ANDROID_SDK_ROOT=/path/to/android-sdk ./build.sh
 ```
 
+To build the separately installable `online.opentransformers.apkinstaller` package so it can coexist with APK Extractor:
+
+```bash
+ANDROID_SDK_ROOT=/path/to/android-sdk ./build-standalone-installer.sh
+```
+
 Release signing can be supplied with the `APK_INSTALLER_KEYSTORE`, `APK_INSTALLER_KEY_ALIAS`, `APK_INSTALLER_KEYSTORE_PASSWORD`, and `APK_INSTALLER_KEY_PASSWORD` environment variables.
